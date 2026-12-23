@@ -1,0 +1,23 @@
+{
+  "name": "mirix-together-server",
+  "version": "3.0.0",
+  "description": "Self-hosted watch party server. Keeps the rooms of the Mirix Together browser extension in sync over WebSocket.",
+  "keywords": ["watch-party", "watch-together", "video-sync", "websocket", "self-hosted", "bun"],
+  "homepage": "https://github.com/Mirix-Software/mirix-together-server#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/Mirix-Software/mirix-together-server.git" },
+  "bugs": "https://github.com/Mirix-Software/mirix-together-server/issues",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "start": "bun run src/server/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test tests/server",
+    "test:broken": "bun run tests/broken/run.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "typescript": "5.9.3"
+  }
+}
