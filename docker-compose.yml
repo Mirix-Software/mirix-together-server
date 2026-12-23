@@ -1,0 +1,22 @@
+services:
+  mirix-together-server:
+    build: .
+    image: mirix-together-server
+    # Only this machine can reach the port. Put nginx or Caddy with TLS in front of it.
+    ports:
+      - '127.0.0.1:8080:8080'
+    restart: unless-stopped
+    # Rooms live in memory, nothing is written to disk.
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: '2'
