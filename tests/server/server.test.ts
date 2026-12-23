@@ -347,9 +347,14 @@ describe('беда с сервером', () => {
     await a.until(() => a.room.people.length === 3)
     deaf.pause()
 
-    // Все говорят как обычно, просто долго. Время сервера ускорять нечем, поэтому берём много соединений.
-    const long = (key: string) => ({ key, label: 'я'.repeat(LIMITS.label) })
-    const talkers = [a, b, ...(await Promise.all([1, 2, 3, 4].map(i => someone().hello({ do: 'join', code }, `секрет-болтуна-номер-${i}`))))]
+    // Все говорят как обычно, просто долго. Ядро Linux само копит за глухого до четырёх мегабайт, и только потом
+    // очередь растёт у нас. Поэтому комната полная, а сообщения самые длинные.
+    const wide = '語'.repeat(LIMITS.label)
+    const long = (key: string) => ({ key: key.padEnd(LIMITS.key, '語'), label: wide })
+    const talkers = [a, b, ...(await Promise.all([1, 2, 3, 4, 5, 6, 7].map(i => someone().hello({ do: 'join', code }, `секрет-болтуна-номер-${i}`))))]
+    const longFilm = { id: wide, title: wide, url: `https://animego.test/${'1'.repeat(900)}` }
+    const longPick = { episode: long('1'), dub: long('1'), player: long('1') }
+    await a.act({ do: 'watch', film: longFilm, picked: longPick, playing: true, position: 100, duration: 1400 })
     const end = Date.now() + 15_000
     for (let i = 0; a.room.people.find(one => one.name === 'Глухой')?.online && Date.now() < end; i++) {
       await Promise.all(talkers.map((one, j) => one.act({ do: 'pick', part: 'dub', item: long(`${i}-${j}`) })))
