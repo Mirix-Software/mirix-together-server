@@ -20,6 +20,10 @@ export class Seat {
   /** Когда пропала связь. */
   lostAt = 0
   rtt: number | null = null
+  /** Покажет снежок, если в него попадут. */
+  snow = false
+  /** Когда сам последний раз бросил снежок. */
+  threwAt = -Infinity
 
   private status: StatusMessage | null = null
   private heardAt = 0

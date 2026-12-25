@@ -51,6 +51,10 @@ function read(m: Fields): ClientMessage {
       return { t: 'ping', c: time(m.c), rtt: maybe(m.rtt, value => number(value, 0, 60_000)) }
     case 'name':
       return { t: 'name', name: name(m.name) }
+    case 'snow':
+      return { t: 'snow', on: flag(m.on) }
+    case 'snowball':
+      return { t: 'snowball', to: text(m.to, 1, LIMITS.key) }
     case 'kick':
       return { t: 'kick', id: text(m.id, 1, LIMITS.key) }
     case 'leave':
