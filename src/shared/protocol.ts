@@ -67,6 +67,8 @@ export interface Person {
   id: string
   name: string
   online: boolean
+  /** Снежок в него долетит и будет виден. Нет поля - бросать незачем. */
+  snow?: boolean
 }
 
 export interface Wait {
@@ -90,7 +92,7 @@ export type Mode =
 
 // Клиент -> сервер
 
-export type ClientMessage = Hello | Act | StatusMessage | Ping | Rename | Kick | Leave
+export type ClientMessage = Hello | Act | StatusMessage | Ping | Rename | Snow | Throw | Kick | Leave
 
 /** Первое сообщение в каждом соединении. Ответ `welcome` или `bye`. */
 export interface Hello {
@@ -169,6 +171,18 @@ export interface Rename {
   name: string
 }
 
+/** Покажу ли я снежок. Пока участник этого не сказал, в него не бросают. Говорить, только если в `welcome` есть snow. */
+export interface Snow {
+  t: 'snow'
+  on: boolean
+}
+
+/** Бросить снежок в участника. Комнату и видео бросок не трогает. */
+export interface Throw {
+  t: 'snowball'
+  to: string
+}
+
 export interface Kick {
   t: 'kick'
   id: string
@@ -180,7 +194,7 @@ export interface Leave {
 
 // Сервер -> клиент
 
-export type ServerMessage = Welcome | RoomMessage | PeopleMessage | Pong | Bye
+export type ServerMessage = Welcome | RoomMessage | PeopleMessage | Pong | Hit | Bye
 
 export interface Welcome {
   t: 'welcome'
@@ -189,6 +203,8 @@ export interface Welcome {
   c: number
   s: number
   seen: number
+  /** Сервер знает про снежки. Старый об этом молчит, и такие сообщения для него мусор. */
+  snow?: boolean
   room: RoomState
 }
 
@@ -221,6 +237,12 @@ export interface Pong {
   t: 'pong'
   c: number
   s: number
+}
+
+/** В получателя попал снежок. */
+export interface Hit {
+  t: 'snowball'
+  from: string
 }
 
 /** Сервер закрывает соединение и объясняет почему. Возвращаться самому после `bye` нельзя. */
@@ -259,6 +281,8 @@ export const LIMITS = {
   speedMax: 4,
   /** Нажатие старше этого после возвращения связи уже не применяется. */
   actAgeMs: 60_000,
+  /** Чаще один человек снежки не бросает. */
+  snowballGapMs: 1500,
 } as const
 
 /** Управляющие знаки и смена направления письма, ими подделывают чужие имена. */
