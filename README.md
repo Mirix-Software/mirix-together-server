@@ -121,6 +121,8 @@ The first message of a connection is always `hello`. The answer is `welcome` wit
 | `status` | what the player is doing now |
 | `ping` | clock sync and the delay shown to the others |
 | `name` | a new name, only your own |
+| `snow` | whether this client shows snowballs, `true` or `false` |
+| `snowball` | throw a snowball at a person, the room and the video do not change |
 | `kick`, `leave` | remove a person, leave the room |
 
 | From the server | Meaning |
@@ -129,7 +131,10 @@ The first message of a connection is always `hello`. The answer is `welcome` wit
 | `room` | the whole room after every change, so a lost message cannot break it |
 | `people` | what the players of the others are doing |
 | `pong` | answer to `ping` |
+| `snowball` | somebody hit you with a snowball |
 | `bye` | why the server closes the connection: `no-room`, `full`, `kicked`, `replaced`, `busy`, `version`, `rude` |
+
+A client may send `snow` and `snowball` only if `welcome` had `"snow": true`. Servers older than 3.0.1 close the connection on messages they do not know.
 
 Web pages cannot connect. The server accepts the origins `chrome-extension://` and `moz-extension://` and clients that send no `Origin` at all.
 
@@ -140,6 +145,7 @@ Web pages cannot connect. The server accepts the origins `chrome-extension://` a
 | people in a room | 10 |
 | message | 8 KB, text only |
 | messages from one connection | 20 per second with a burst of 60 |
+| snowballs from one person | 1 in 1.5 seconds |
 | connections from one address and in total | 100 and 50,000 |
 | new rooms from one address | 20 per minute |
 | wrong codes from one address | 10 per minute |

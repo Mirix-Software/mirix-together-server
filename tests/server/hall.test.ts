@@ -98,6 +98,11 @@ class Person {
     return this.heard.findLast(message => message.t === 'room' || message.t === 'welcome')!.room
   }
 
+  /** Кто попал в него снежком. */
+  get hits(): string[] {
+    return this.heard.filter(message => message.t === 'snowball').map(message => message.from)
+  }
+
   get second(): number {
     return positionAt(this.room, this.world.time)
   }
@@ -335,6 +340,76 @@ describe('кого и сколько ждём', () => {
     a.say({ t: 'status', sel, mode: 'moving', position: 500, at: world.time - 100, duration: 1400 })
     expect(b.room.wait?.who.length).toBe(2)
     expect(b.second).toBe(0)
+  })
+})
+
+describe('снежки', () => {
+  /** p1 и p2 снежки показывают, у p3 старое расширение, оно о них молчит. */
+  function three(world: World): [Person, Person, Person] {
+    const a = world.person('первый', { do: 'create' })
+    const b = world.person('второй', { do: 'join', code: a.code })
+    const c = world.person('третий', { do: 'join', code: a.code })
+    for (const one of [a, b]) one.say({ t: 'snow', on: true })
+    return [a, b, c]
+  }
+
+  test('снежок видит только тот, в кого бросили, комната его не замечает', () => {
+    const [a, b, c] = three(new World())
+    const before = [a, b, c].map(one => one.heard.length)
+    a.say({ t: 'snowball', to: 'p2' })
+    expect(b.heard.at(-1)).toEqual({ t: 'snowball', from: 'p1' })
+    expect([a, b, c].map(one => one.heard.length)).toEqual([before[0]!, before[1]! + 1, before[2]!])
+  })
+
+  test('бросают не чаще раза в полторы секунды, но каждый сам по себе', () => {
+    const world = new World()
+    const [a, b, c] = three(world)
+    a.say({ t: 'snowball', to: 'p2' })
+    world.pass(LIMITS.snowballGapMs - 100)
+    a.say({ t: 'snowball', to: 'p2' })
+    c.say({ t: 'snowball', to: 'p2' })
+    expect(b.hits).toEqual(['p1', 'p3'])
+    // В другого человека тоже рано. А лишняя попытка срока не продлила.
+    c.say({ t: 'snowball', to: 'p1' })
+    world.pass(100)
+    a.say({ t: 'snowball', to: 'p2' })
+    expect(a.hits).toEqual([])
+    expect(b.hits).toEqual(['p1', 'p3', 'p1'])
+  })
+
+  test('в себя, в старое расширение и в пустоту снежок не летит, и руку такой бросок не занимает', () => {
+    const [a, b, c] = three(new World())
+    for (const to of ['p1', 'p3', 'p77']) a.say({ t: 'snowball', to })
+    expect([...a.hits, ...c.hits]).toEqual([])
+    expect(a.closed).toBe(false)
+    a.say({ t: 'snowball', to: 'p2' })
+    expect(b.hits).toEqual(['p1'])
+  })
+
+  test('видно, в кого можно бросить, и это меняется на ходу', () => {
+    const world = new World()
+    const [a, b] = three(world)
+    expect(a.heard[0]).toMatchObject({ t: 'welcome', snow: true })
+    expect(a.room.people.map(one => one.snow)).toEqual([true, true, undefined])
+    const { rev } = a.room
+    b.say({ t: 'snow', on: true })
+    expect(a.room.rev).toBe(rev)
+    b.say({ t: 'snow', on: false })
+    expect(a.room.people[1]).toEqual({ id: 'p2', name: 'второй', online: true })
+    a.say({ t: 'snowball', to: 'p2' })
+    expect(b.hits).toEqual([])
+  })
+
+  test('связь пропала, снежок ловить некому, а вернувшемуся рассказывать о себе заново не нужно', () => {
+    const world = new World()
+    const [a, b] = three(world)
+    b.disconnect()
+    a.say({ t: 'snowball', to: 'p2' })
+    const again = world.person('второй', { do: 'return', code: a.code, backup: null })
+    expect(a.room.people[1]).toEqual({ id: 'p2', name: 'второй', online: true, snow: true })
+    a.say({ t: 'snowball', to: 'p2' })
+    expect(b.hits).toEqual([])
+    expect(again.hits).toEqual(['p1'])
   })
 })
 

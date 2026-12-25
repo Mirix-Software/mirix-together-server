@@ -45,6 +45,10 @@ export class Guest {
         return this.line.send({ t: 'pong', c: message.c, s: this.hall.now() })
       case 'name':
         return room.rename(seat, message.name)
+      case 'snow':
+        return room.snow(seat, message.on)
+      case 'snowball':
+        return room.snowball(seat, message.to)
       case 'kick':
         return room.kick(message.id)
       case 'leave':

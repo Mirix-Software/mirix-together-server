@@ -121,6 +121,19 @@ describe('мусор и хулиганы', () => {
     expect(client.bye).toBe('rude')
   })
 
+  const snow: [string, unknown][] = [
+    ['ни в кого', { t: 'snowball' }],
+    ['не в строку', { t: 'snowball', to: 7 }],
+    ['в пустую строку', { t: 'snowball', to: '' }],
+    ['ни да ни нет', { t: 'snow', on: 'yes' }],
+  ]
+  test.each(snow)('снежок %s', async (_, message) => {
+    const client = await someone().hello({ do: 'create' })
+    await client.raw(JSON.stringify(message))
+    await client.until(() => client.closed)
+    expect(client.bye).toBe('rude')
+  })
+
   test('двоичный кадр и кадр больше 8 КБ', async () => {
     const binary = await someone().hello({ do: 'create' })
     await binary.raw(new Uint8Array([1, 2, 3]))
@@ -236,6 +249,17 @@ describe('комната', () => {
     // Вошедший позже видит уже новое имя.
     const late = await someone().hello({ do: 'join', code: a.welcome.code }, 'секрет-третьего-человека', 'Вова')
     expect(late.room.people.map(one => one.name)).toEqual(['Аня новая', 'Боря', 'Вова'])
+  })
+
+  test('снежок долетает, комната от него не дрогнет', async () => {
+    const [a, b] = await pair()
+    await b.say({ t: 'snow', on: true })
+    await a.until(() => a.room.people[1]!.snow === true, 'первый не узнал, что во второго можно бросить')
+    const { rev } = b.room
+    await a.say({ t: 'snowball', to: b.welcome.me })
+    await b.until(() => b.heard.some(message => message.t === 'snowball' && message.from === a.welcome.me), 'снежок не долетел')
+    expect(b.room.rev).toBe(rev)
+    expect(a.closed).toBe(false)
   })
 
   test.each([['пустое', ' \u202e '], ['длинное', 'я'.repeat(LIMITS.name + 1)], ['не строка', 7]])('негодное имя, %s', async (_, name) => {

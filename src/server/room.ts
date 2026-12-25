@@ -48,7 +48,7 @@ export class Room {
     this.told.text = ''
     this.refreshPeople()
     this.publish(seat)
-    line.send({ t: 'welcome', code: this.code, me: seat.id, c: sent, s: this.now(), seen: seat.seen, room: this.state })
+    line.send({ t: 'welcome', code: this.code, me: seat.id, c: sent, s: this.now(), seen: seat.seen, snow: true, room: this.state })
     return seat
   }
 
@@ -81,6 +81,24 @@ export class Room {
     this.leave(seat)
     line?.send({ t: 'bye', why: 'kicked' })
     line?.close()
+  }
+
+  // Снежки
+
+  snow(seat: Seat, on: boolean): void {
+    if (seat.snow === on) return
+    seat.snow = on
+    this.refreshPeople()
+    this.publish()
+  }
+
+  /** Летит только тому, в кого бросили. Состояния комнаты не меняет. */
+  snowball(from: Seat, to: string): void {
+    const now = this.now()
+    const seat = this.seats.get(to)
+    if (!seat?.line || !seat.snow || seat === from || now - from.threwAt < LIMITS.snowballGapMs) return
+    from.threwAt = now
+    seat.line.send({ t: 'snowball', from: from.id })
   }
 
   // Что говорят люди
@@ -249,7 +267,7 @@ export class Room {
   }
 
   private refreshPeople(): void {
-    const people = [...this.seats.values()].map(({ id, name, line }) => ({ id, name, online: line !== null }))
+    const people = [...this.seats.values()].map(({ id, name, line, snow }) => ({ id, name, online: line !== null, ...(snow && { snow }) }))
     this.state = { ...this.state, people }
   }
 
